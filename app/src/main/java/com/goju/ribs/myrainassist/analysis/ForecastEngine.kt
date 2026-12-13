@@ -61,6 +61,14 @@ object ForecastEngine {
     private const val INTENSITY_LOOKAHEAD_MINUTES = 15
     private const val ETA_ROUNDING_MINUTES = 5
 
+    // A small cell that only ever reads at the lowest radar level (0.1 mm/h) is often too faint to
+    // be felt on the ground, and its position "now" is a guess pushed forward along its motion by
+    // the whole radar lag. Such a cell only makes it "raining now" when the latest frame itself
+    // already shows it over the user; reaching the user by extrapolation alone is reported as
+    // [RainForecastResult.weakPassing] instead (2026-12-13 오송: 13-cell 0.1 mm/h cell ~10 km away,
+    // pushed 17 min forward over a stale frame → "지금 약한 비" with nothing on the map).
+    private const val PASSING_WEAK_MAX_MMH = 0.5
+
     // Map arrows (see displayBlobs): clouds on >= 1 mm/h, at most this many.
     private const val DISPLAY_MAX_INDEX = 20
     private const val MAX_DISPLAY_BLOBS = 15
@@ -178,14 +186,24 @@ object ForecastEngine {
         fun lastForecastMinute(motion: MotionEstimator.BlobMotion) =
             if (isWeakAndFar(motion.blob)) 0 else forecastHorizon(motion)
 
-        val arrivals = motions.associateWith { motion ->
+        val rawArrivals = motions.associateWith { motion ->
             (0..lastForecastMinute(motion)).firstOrNull { t -> coverAt(motion, t) != null }
         }
+
+        // See PASSING_WEAK_MAX_MMH: a faint small cell over the user only by extrapolation.
+        fun isPassingWeak(motion: MotionEstimator.BlobMotion) =
+            rawArrivals[motion] == 0 &&
+                motion.blob.peakMmh < PASSING_WEAK_MAX_MMH &&
+                motion.blob.sizeCells < LARGE_BLOB_MIN_CELLS &&
+                scene.coverMmh(motion.blob.id, userRow, userCol) == null
+        val passingWeak = motions.filter { isPassingWeak(it) }.toSet()
+        val arrivals = rawArrivals.mapValues { (motion, t) -> if (motion in passingWeak) null else t }
+        val countedMotions = motions - passingWeak
 
         // The rain the user should get each minute from now: the heaviest of the blobs covering
         // them then, under the same per-blob horizons as arrival (so it agrees with state/ETA).
         val intensityByMinute = (0..MAX_FORECAST_MINUTES).map { t ->
-            motions.filter { t <= lastForecastMinute(it) }.mapNotNull { coverAt(it, t) }.maxOrNull() ?: 0.0
+            countedMotions.filter { t <= lastForecastMinute(it) }.mapNotNull { coverAt(it, t) }.maxOrNull() ?: 0.0
         }
 
         val arriving = arrivals.filterValues { it != null }
@@ -209,7 +227,7 @@ object ForecastEngine {
         val rainEndMinutes = if (state != ForecastState.ACTIVE) {
             null
         } else {
-            (1..MAX_FORECAST_MINUTES).firstOrNull { t -> motions.none { coverAt(it, t) != null } }
+            (1..MAX_FORECAST_MINUTES).firstOrNull { t -> countedMotions.none { coverAt(it, t) != null } }
         }
 
         // The rain parcel that will reach the user first: where it sits in the latest frame. The
@@ -247,6 +265,7 @@ object ForecastEngine {
             lagMinutes = lagMinutes,
             rainEndMinutes = rainEndMinutes,
             intensityByMinute = intensityByMinute,
+            weakPassing = state == ForecastState.NONE && passingWeak.isNotEmpty(),
         )
     }
 

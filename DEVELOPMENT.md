@@ -552,6 +552,10 @@ adb shell cat /sdcard/Android/data/com.goju.ribs.myrainassist/files/debug/rain_e
   위치·레이더·기온을 한 번 보고 `daily_brief` 채널로 "기온 3℃ · 패딩 추천 / 지금은 눈 소식이 없어요"를 보낸 뒤 다음 시각을 예약.
   재예약: 설정 저장, 서비스 시작, 부팅·앱 업데이트, 시각·시간대 변경. 옷차림 표(`data/Outfit.kt`)는 웹 칩과 같은 값.
   디버그: `... -a com.goju.ribs.myrainassist.debug.BRIEF_NOW`.
+- 아주 약한 구름(0.12~, `ForecastEngine.PASSING_WEAK_MAX_MMH`): 0.1mm/h 단계뿐인 작은 구름(50칸 미만)이 움직임을
+  레이더 지연만큼 밀어 계산했을 때만 내 위에 오고 최신 사진에는 내 위에 없으면 ACTIVE로 치지 않는다 — 상태는
+  NONE + `weakPassing=true`(알림·기록 없음, 웹 카드 "약한 비구름 … 지나가고 있을 수 있어요"). 2026-12-13 오송:
+  17분 늦은 사진 위로 10km 밖 0.1mm/h 조각을 밀어 "지금 약한 비"라고 했지만 실제로는 오지 않았다.
 - 앱 색(0.9~, `ui/theme`): 배경화면을 따르는 dynamic color를 끄고 브랜드 파랑(#1f6feb, 웹 지도 강조색)으로
   고정한다. dynamic color에서는 폰에 따라 창이 흐린 회색으로 나왔다.
 - 배포 키는 저장소에 없다(`keystore.properties`, gitignore). 0.4부터 새 키 — 0.3 이하(옛 키)는 덮어 설치가

@@ -28,6 +28,9 @@ class DailyBriefTest {
         assertEquals("20분 뒤 약한 눈/비가 옵니다", DailyBriefText.body(result(ForecastState.INCOMING, eta = 20, mmh = 1.0), PrecipKind.MIXED))
         assertEquals("지금 약한 비가 오고 있어요 · 40분 뒤쯤 그칠 것 같아요", DailyBriefText.body(result(ForecastState.ACTIVE, mmh = 1.0, end = 38), PrecipKind.RAIN))
         assertEquals("비 소식은 확인하지 못했어요", DailyBriefText.body(null, PrecipKind.RAIN))
+        val passing = result(ForecastState.NONE).copy(weakPassing = true)
+        assertEquals("아주 약한 비구름이 지나가고 있을 수 있어요", DailyBriefText.body(passing, PrecipKind.RAIN))
+        assertEquals("아주 약한 구름이 지나가고 있을 수 있어요", DailyBriefText.body(passing, PrecipKind.MIXED))
     }
 
     @Test fun outfitMatchesWebTable() {

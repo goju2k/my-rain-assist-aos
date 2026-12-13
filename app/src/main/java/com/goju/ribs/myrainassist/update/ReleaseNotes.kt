@@ -11,6 +11,14 @@ object ReleaseNotes {
 
     val ENTRIES: List<Entry> = listOf(
         Entry(
+            versionCode = 12,
+            versionName = "0.12.0",
+            lines = listOf(
+                "레이더에 겨우 잡히는 아주 약한 구름이 계산상으로만 지나갈 때는 '지금 비'라고 알리지 않아요.",
+                "레이더 사진이 평소보다 늦게 올라오면 화면에 '늦어지는 중'으로 표시해요.",
+            ),
+        ),
+        Entry(
             versionCode = 11,
             versionName = "0.11.0",
             lines = listOf(
