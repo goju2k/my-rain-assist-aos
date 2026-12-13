@@ -73,7 +73,8 @@ window.RainAssistBridge = {
     "state": "INCOMING",       // "NONE" | "INCOMING" | "ACTIVE"
     "intensityMmh": 6.0,       // null 가능. state의 강수 강도 추정치(mm/h)
     "rainEndMinutes": null,    // 신규(v2). ACTIVE일 때만: 몇 분 뒤 그칠지. null이면 비가 안 오거나 예보 범위(30분) 안에 안 그침
-    "intensityByMinute": [0, 0, 0, 0.5, 1, 1, 3, 5, 5, ...] // 신규(0.6). 내 위치의 분별 예상 강수(mm/h, 0=비 없음), 인덱스=지금부터 분, 0~30 (31개). 0.5 이하 앱은 키 없음
+    "intensityByMinute": [0, 0, 0, 0.5, 1, 1, 3, 5, 5, ...], // 신규(0.6). 내 위치의 분별 예상 강수(mm/h, 0=비 없음), 인덱스=지금부터 분, 0~30 (31개). 0.5 이하 앱은 키 없음
+    "weakPassing": false        // 신규(0.12). NONE일 때만 true 가능: 가장 약한(0.1mm/h) 작은 구름이 움직임으로 보면 지금쯤 내 위를 지나지만 최신 레이더 사진에는 아직 내 위에 없음 — "지금 비"로 단정하지 않음(알림·기록 없음). 0.11 이하 앱은 키 없음
   },
   "blobs": [
     {

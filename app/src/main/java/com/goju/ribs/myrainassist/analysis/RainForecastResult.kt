@@ -45,6 +45,12 @@ data class RainForecastResult(
     val rainEndMinutes: Int? = null,
     /** Expected rain (mm/h, 0 = dry) at the user for each minute from now, index = minutes, 0..forecast horizon. */
     val intensityByMinute: List<Double> = emptyList(),
+    /**
+     * NONE only: a faint (0.1 mm/h) small cell should be passing over the user by now going by its
+     * motion, but the latest radar frame doesn't show it overhead — too unsure to call "raining
+     * now" (no alert, no history entry); the web words it as a cloud that may be passing.
+     */
+    val weakPassing: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("generatedAtEpochMs", generatedAtEpochMs)
@@ -59,6 +65,7 @@ data class RainForecastResult(
             put("state", state.name)
             put("intensityMmh", intensityMmh ?: JSONObject.NULL)
             put("rainEndMinutes", rainEndMinutes ?: JSONObject.NULL)
+            put("weakPassing", weakPassing)
             put("intensityByMinute", JSONArray().apply { intensityByMinute.forEach { put(if (it.isFinite()) it else 0.0) } })
         })
         put("blobs", JSONArray().apply {

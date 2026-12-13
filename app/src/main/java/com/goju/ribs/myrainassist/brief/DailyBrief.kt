@@ -120,6 +120,7 @@ object DailyBriefText {
             "지금 " + NotificationHelper.ongoingTextFor(result.state, false, result.etaMinutes, result.intensityMmh, result.rainEndMinutes, kind)
         result.state == ForecastState.INCOMING ->
             NotificationHelper.ongoingTextFor(result.state, false, result.etaMinutes, result.intensityMmh, result.rainEndMinutes, kind)
+        result.weakPassing -> "아주 약한 ${if (kind == PrecipKind.MIXED) "" else kind.noun}구름이 지나가고 있을 수 있어요"
         else -> "지금은 ${kind.noun} 소식이 없어요"
     }
 }

@@ -5,8 +5,10 @@ import com.goju.ribs.myrainassist.data.RadarFrame
 import com.goju.ribs.myrainassist.data.RadarResponse
 import com.goju.ribs.myrainassist.geo.QuadMapper
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.roundToInt
 
@@ -25,12 +27,12 @@ class ForecastEngineTest {
     }
     private val tms = listOf("202610181800", "202610181805", "202610181810", "202610181815")
 
-    /** A frame with one rectangle of 15 mm/h rain, given relative to the user's cell. */
-    private fun frame(tm: String, rowOffset: Int, colOffset: Int, height: Int, width: Int): RadarFrame {
+    /** A frame with one rectangle of rain (legend [index]: 10 = 15 mm/h, 22 = 0.1 mm/h), given relative to the user's cell. */
+    private fun frame(tm: String, rowOffset: Int, colOffset: Int, height: Int, width: Int, index: Byte = 10): RadarFrame {
         val data = ByteArray(size * size) { 23 }
         val (ur, uc) = userCell
         for (r in ur + rowOffset until ur + rowOffset + height) {
-            for (c in uc + colOffset until uc + colOffset + width) data[r * size + c] = 10
+            for (c in uc + colOffset until uc + colOffset + width) data[r * size + c] = index
         }
         return RadarFrame(tm, size, size, data)
     }
@@ -110,6 +112,40 @@ class ForecastEngineTest {
         // Trailing edge 18 cells west at tm, moving 1 cell/min: it passes the user's 1-cell
         // neighborhood after 19 minutes from tm, i.e. 11 minutes after now (8 min lag) -> clear at 12.
         assertEquals(12, end)
+    }
+
+    // 2026-12-13 오송: a 0.1 mm/h cell about 10 km off, pushed forward over a 17-minute-old frame,
+    // read "지금 약한 비" with nothing on the map. A small 4x3 cell moving east 1 cell/min whose
+    // latest-frame position (cols -12..-9) is 9+ cells west; 11 min of lag carries it over the user.
+    private fun smallMovingCell(index: Byte) =
+        tms.mapIndexed { i, tm -> frame(tm, rowOffset = -1, colOffset = -12 - 5 * (3 - i), height = 3, width = 4, index = index) }
+
+    @Test
+    fun `a faint small cell over the user only by extrapolation is not raining now`() {
+        val result = forecast(smallMovingCell(index = 22), lagMinutes = 11)
+
+        assertEquals(ForecastState.NONE, result.state)
+        assertNull(result.etaMinutes)
+        assertTrue(result.weakPassing)
+        assertEquals(List(31) { 0.0 }, result.intensityByMinute)
+    }
+
+    @Test
+    fun `a heavier small cell over the user by extrapolation is still raining now`() {
+        val result = forecast(smallMovingCell(index = 10), lagMinutes = 11)
+
+        assertEquals(ForecastState.ACTIVE, result.state)
+        assertFalse(result.weakPassing)
+    }
+
+    @Test
+    fun `a faint small cell the latest frame shows overhead is raining now`() {
+        val frames = tms.map { frame(it, rowOffset = -1, colOffset = -2, height = 3, width = 4, index = 22) }
+
+        val result = forecast(frames)
+
+        assertEquals(ForecastState.ACTIVE, result.state)
+        assertFalse(result.weakPassing)
     }
 
     private fun assertNotNullAndGet(value: Int?): Int {
